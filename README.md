@@ -63,6 +63,16 @@ Upload a single mod archive (`.zip`, `.rar`, `.7z`) or a pack of archives, e.g. 
 Archives inside the upload are unpacked up to two levels deep, except archives inside a car or track folder
 (CSP `extension/*.zip` files stay untouched). All unpacked data counts toward `MAX_EXTRACT_MB`.
 
+### Results and lap records
+
+The **Results** tab shows lap records per track and layout (all time, this month, this week, optionally per car)
+and the session results that AssettoServer writes to `results/`. Laps with cuts do not count.
+Result files are imported automatically. For laps from every session (also practice), click **Enable lap recording**:
+it turns on `EnableLegacyPluginInterface` and sets `UDP_PLUGIN_ADDRESS=127.0.0.1:<UDP_PLUGIN_PORT>` and
+`UDP_PLUGIN_LOCAL_PORT` (`UDP_PLUGIN_SERVER_PORT`, default 12001), then restart the server. The panel listens on
+`UDP_PLUGIN_PORT` (default 12000, `0` turns it off, use `0` in a dev panel running next to production) and stores laps
+as JSON lines in `LAPS_DIR` (default `<AC_ROOT>/panel-data/laps`). Drivers can be hidden from the public leaderboard.
+
 ### Downloads and Content Manager sharing
 
 Every car and track has a **Download** button in the admin panel (a zip built on the fly, zip64 for large mods).

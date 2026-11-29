@@ -5,6 +5,7 @@ import { modsRouter } from "./mods/routes.js";
 import { playersRouter } from "./players/routes.js";
 import { pluginsRouter } from "./plugins/routes.js";
 import { presetsRouter } from "./presets/routes.js";
+import { resultsRouter } from "./results/routes.js";
 import { rulesRouter } from "./rules/routes.js";
 import { serverRouter } from "./server/routes.js";
 import { sessionsRouter } from "./sessions/routes.js";
@@ -21,6 +22,7 @@ export const adminModules: AdminModule[] = [
   { path: "/cars", router: carsRouter },
   { path: "/tracks", router: tracksRouter },
   { path: "/sessions", router: sessionsRouter },
+  { path: "/results", router: resultsRouter },
   { path: "/rules", router: rulesRouter },
   { path: "/presets", router: presetsRouter },
   { path: "/plugins", router: pluginsRouter },
