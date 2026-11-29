@@ -4,6 +4,7 @@ import { resultsApi, type Combo, type LeaderboardFilter, type LeaderboardRow } f
 export function useLeaderboard(current: { track: string; layout: string } | null, refreshKey: number) {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [carNames, setCarNames] = useState<Record<string, string>>({});
+  const [trackNames, setTrackNames] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<LeaderboardFilter | null>(null);
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -14,6 +15,7 @@ export function useLeaderboard(current: { track: string; layout: string } | null
       .then((r) => {
         setCombos(r.combos);
         setCarNames(r.carNames);
+        setTrackNames(r.trackNames);
         setFilter((f) => {
           if (f) return f;
           const pick = current ?? r.combos[0];
@@ -42,5 +44,5 @@ export function useLeaderboard(current: { track: string; layout: string } | null
       ? [{ ...current, laps: 0, lastAt: "", cars: [] }, ...combos]
       : combos;
 
-  return { combos: options, carNames, filter, setFilter, rows, error, reload: load };
+  return { combos: options, carNames, trackNames, filter, setFilter, rows, error, reload: load };
 }

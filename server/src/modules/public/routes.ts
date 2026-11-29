@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "../auth/auth.js";
-import { getPublicStatus } from "./status.js";
+import { getPublicStatus, joinTarget, publicTrackImage } from "./status.js";
+import { getPublicCars, publicCarImage } from "./cars.js";
 import { z } from "zod";
 import { HttpError } from "../../core/fsutil.js";
 import { publicDownload } from "../sharing/service.js";
@@ -14,6 +15,29 @@ publicRouter.use(rateLimit(120));
 publicRouter.get("/status", async (_req, res) => {
   res.set("Cache-Control", "public, max-age=5");
   res.json(await getPublicStatus());
+});
+
+publicRouter.get("/join", async (_req, res) => {
+  const target = await joinTarget();
+  if (!target) throw new HttpError(503, "The server is offline");
+  res.set("Cache-Control", "no-store");
+  res.redirect(302, target);
+});
+
+publicRouter.get("/cars", async (_req, res) => {
+  res.set("Cache-Control", "public, max-age=60");
+  res.json(await getPublicCars());
+});
+
+publicRouter.get("/cars/:id/image", async (req, res) => {
+  res.set("Cache-Control", "public, max-age=3600");
+  res.sendFile(await publicCarImage(req.params.id));
+});
+
+publicRouter.get("/track/image", async (req, res) => {
+  const { kind } = z.object({ kind: z.enum(["preview", "outline"]).default("preview") }).parse(req.query);
+  res.set("Cache-Control", "public, max-age=600");
+  res.sendFile(await publicTrackImage(kind));
 });
 
 publicRouter.get("/content/:kind/:file", async (req, res) => {

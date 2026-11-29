@@ -3,9 +3,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { resultsApi, type Period } from "../api";
 import { useLeaderboard } from "../hooks/useLeaderboard";
+import { PERIOD_LABEL as PERIODS } from "@/lib/laps";
 import { comboLabel, formatDate, formatGap, formatLap } from "../lib";
 
-const PERIODS: Record<Period, string> = { all: "All time", month: "This month", week: "This week" };
 
 interface Props {
   current: { track: string; layout: string } | null;
@@ -47,7 +47,7 @@ export function LeaderboardCard({ current, refreshKey }: Props) {
             >
               {lb.combos.map((c) => (
                 <option key={`${c.track}\u0000${c.layout}`} value={`${c.track}\u0000${c.layout}`}>
-                  {comboLabel(c.track, c.layout)} ({c.laps} laps)
+                  {lb.trackNames[`${c.track}\u0000${c.layout}`] ?? comboLabel(c.track, c.layout)} ({c.laps} laps)
                 </option>
               ))}
             </select>

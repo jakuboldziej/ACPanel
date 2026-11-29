@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { withLock } from "../../core/lock.js";
 import { importResultFiles } from "./importer.js";
-import { carNames, combos, leaderboard, PERIODS } from "./leaderboard.js";
+import { carNames, combos, leaderboard, PERIODS, trackNames } from "./leaderboard.js";
 import { enableRecording, recordingStatus } from "./recording.js";
 import { listSessions, sessionDetails } from "./resultFiles.js";
 import { setDriverHidden } from "./store.js";
@@ -16,7 +16,11 @@ export const leaderboardQuery = z.object({
 
 export async function combosWithNames() {
   const list = await combos();
-  return { combos: list, carNames: await carNames([...new Set(list.flatMap((c) => c.cars))]) };
+  return {
+    combos: list,
+    carNames: await carNames([...new Set(list.flatMap((c) => c.cars))]),
+    trackNames: await trackNames(list),
+  };
 }
 
 export const resultsRouter = Router();

@@ -6,6 +6,8 @@ import { fetchServerDetails, serverRoot } from "../server/service.js";
 import { trackFolder } from "../tracks/service.js";
 import { carDisplayName } from "../../core/carNames.js";
 import { readUiJson, trackMeta } from "../../core/uiMeta.js";
+import { HttpError, exists } from "../../core/fsutil.js";
+import { trackImagePath } from "../../core/preview.js";
 
 export type SessionType = "booking" | "practice" | "qualify" | "race";
 
@@ -20,7 +22,22 @@ export interface PublicStatus {
   name: string | null;
   description: string | null;
   location: string | null;
-  track: { id: string; layout: string; name: string; lengthMeters: number | null } | null;
+  track: {
+    id: string;
+    layout: string;
+    name: string;
+    lengthMeters: number | null;
+    city: string | null;
+    country: string | null;
+    hasPreview: boolean;
+    hasOutline: boolean;
+  } | null;
+  conditions: {
+    timeOfDay: string | null;
+    windKmh: number | null;
+    grip: number | null;
+  } | null;
+  assists: { label: string; value: string }[];
   session: { type: SessionType; timeLeftSeconds: number | null; raceLaps: number | null } | null;
   players: { count: number; max: number; list: PublicPlayer[] };
   weather: { ambient: number; road: number } | null;
@@ -47,7 +64,19 @@ async function currentTrack(root: string): Promise<PublicStatus["track"]> {
   const layout = getServerKey(ini, "CONFIG_TRACK") ?? "";
   const ui = await readUiJson(path.join(config.tracksDir, id, "ui", ...(layout ? [layout] : []), "ui_track.json"));
   const meta = trackMeta(ui);
-  return { id, layout, name: meta.name ?? id, lengthMeters: meta.lengthMeters };
+  const [hasPreview, hasOutline] = await Promise.all(
+    (["preview", "outline"] as const).map((k) => exists(trackImagePath(path.join(config.tracksDir, id), layout, k))),
+  );
+  return {
+    id,
+    layout,
+    name: meta.name ?? id,
+    lengthMeters: meta.lengthMeters,
+    city: meta.city,
+    country: meta.country,
+    hasPreview,
+    hasOutline,
+  };
 }
 
 function offline(track: PublicStatus["track"]): PublicStatus {
@@ -57,11 +86,48 @@ function offline(track: PublicStatus["track"]): PublicStatus {
     description: null,
     location: null,
     track,
+    conditions: null,
+    assists: [],
     session: null,
     players: { count: 0, max: 0, list: [] },
     weather: null,
     joinUrl: null,
     passwordProtected: false,
+  };
+}
+
+const ASSIST_STATE = ["off", "factory", "on"];
+
+function assistsOf(raw: unknown): PublicStatus["assists"] {
+  if (!raw || typeof raw !== "object") return [];
+  const a = raw as Record<string, unknown>;
+  const out: PublicStatus["assists"] = [];
+  const state = (v: unknown) => ASSIST_STATE[num(v) ?? -1] ?? null;
+  const abs = state(a.absState);
+  const tc = state(a.tcState);
+  if (abs) out.push({ label: "ABS", value: abs });
+  if (tc) out.push({ label: "TC", value: tc });
+  if (a.stabilityAllowed !== undefined) out.push({ label: "Stability", value: a.stabilityAllowed ? "allowed" : "off" });
+  if (a.autoclutchAllowed !== undefined) out.push({ label: "Auto clutch", value: a.autoclutchAllowed ? "allowed" : "off" });
+  const pct = (label: string, v: unknown) => {
+    const n = num(v);
+    if (n !== null) out.push({ label, value: `${Math.round(n)}%` });
+  };
+  pct("Fuel", a.fuelRate);
+  pct("Damage", a.damageMultiplier);
+  pct("Tyre wear", a.tyreWearRate);
+  const tyres = num(a.allowedTyresOut);
+  if (tyres !== null) out.push({ label: "Tyres out", value: tyres < 0 ? "no limit" : String(tyres) });
+  return out;
+}
+
+function conditionsOf(d: Record<string, unknown>): PublicStatus["conditions"] {
+  const hour = num(d.timeofday);
+  const wind = num(d.windSpeed);
+  return {
+    timeOfDay: hour === null ? null : `${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.round((hour % 1) * 60)).padStart(2, "0")}`,
+    windKmh: wind === null ? null : Math.round(wind),
+    grip: num(d.grip),
   };
 }
 
@@ -94,6 +160,8 @@ async function build(): Promise<PublicStatus> {
     description: typeof details.description === "string" && details.description ? details.description : null,
     location: [details.city, country].filter((v) => typeof v === "string" && v).join(", ") || null,
     track,
+    conditions: conditionsOf(details),
+    assists: assistsOf(details.assists),
     session: sessionType
       ? {
           type: sessionType,
@@ -103,9 +171,17 @@ async function build(): Promise<PublicStatus> {
       : null,
     players: { count: list.length, max: num(details.maxclients) ?? 0, list },
     weather: ambient !== null && road !== null ? { ambient: Math.round(ambient), road: Math.round(road) } : null,
-    joinUrl: ip && httpPort ? `https://acstuff.club/s/q:race/online/join?ip=${ip}&httpPort=${httpPort}` : null,
+    joinUrl: ip && httpPort ? "/api/public/join" : null,
     passwordProtected: details.pass === true,
   };
+}
+
+export async function joinTarget(): Promise<string | null> {
+  const details = await fetchServerDetails();
+  if (!details) return null;
+  const ip = typeof details.ip === "string" && /^[\d.]+$/.test(details.ip) ? details.ip : null;
+  const httpPort = num(details.cport);
+  return ip && httpPort ? `https://acstuff.club/s/q:race/online/join?ip=${ip}&httpPort=${httpPort}` : null;
 }
 
 export function getPublicStatus(): Promise<PublicStatus> {
@@ -116,4 +192,12 @@ export function getPublicStatus(): Promise<PublicStatus> {
     cache = null;
   });
   return value;
+}
+
+export async function publicTrackImage(kind: "preview" | "outline"): Promise<string> {
+  const track = await currentTrack(await serverRoot());
+  if (!track) throw new HttpError(404, "No image");
+  const file = trackImagePath(path.join(config.tracksDir, track.id), track.layout, kind);
+  if (!(await exists(file))) throw new HttpError(404, "No image");
+  return file;
 }

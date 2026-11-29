@@ -1,4 +1,7 @@
+import path from "node:path";
+import { config } from "../../config.js";
 import { carDisplayName } from "../../core/carNames.js";
+import { readUiJson, trackMeta } from "../../core/uiMeta.js";
 import { allLaps, driverKey, hiddenDrivers, type Lap } from "./store.js";
 
 export const PERIODS = ["all", "month", "week"] as const;
@@ -96,5 +99,16 @@ export async function combos(): Promise<Combo[]> {
 export async function carNames(ids: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const id of ids) out[id] = await carDisplayName(id);
+  return out;
+}
+
+export async function trackNames(list: { track: string; layout: string }[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const { track, layout } of list) {
+    if (!/^[\w.-]+$/.test(track) || (layout && !/^[\w.-]+$/.test(layout))) continue;
+    const ui = await readUiJson(path.join(config.tracksDir, track, "ui", ...(layout ? [layout] : []), "ui_track.json"));
+    const name = trackMeta(ui).name;
+    if (name) out[`${track}\u0000${layout}`] = name;
+  }
   return out;
 }

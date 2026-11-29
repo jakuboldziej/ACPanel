@@ -1,7 +1,8 @@
 import { call } from "@/lib/http";
 
 export type SessionType = "booking" | "practice" | "qualify" | "race";
-export type Period = "all" | "month" | "week";
+export type { Period } from "@/lib/laps";
+import type { Period } from "@/lib/laps";
 
 export interface RecordingStatus {
   port: number;
@@ -81,7 +82,7 @@ export const resultsApi = {
   recording: () => call<RecordingStatus>(`${BASE}/recording`),
   enableRecording: (force = false) =>
     call<{ backup: string }>(`${BASE}/recording/enable`, { method: "POST", body: JSON.stringify({ force }) }),
-  combos: () => call<{ combos: Combo[]; carNames: Record<string, string> }>(`${BASE}/combos`),
+  combos: () => call<{ combos: Combo[]; carNames: Record<string, string>; trackNames: Record<string, string> }>(`${BASE}/combos`),
   leaderboard: (f: LeaderboardFilter) => {
     const q = new URLSearchParams({ track: f.track, layout: f.layout, period: f.period });
     if (f.car) q.set("car", f.car);
