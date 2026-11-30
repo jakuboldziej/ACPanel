@@ -14,9 +14,19 @@
 .car-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .car-text .name { overflow-wrap: anywhere; line-height: 1.3; }
 .car-list .tag { flex-shrink: 0; }
+.car-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.car-flags .tag { margin-left: 0; font-size: 11px; padding: 1px 6px; cursor: help; }
+.car-list li.to-delete { background: color-mix(in oklab, var(--destructive) 10%, var(--card)); border-color: color-mix(in oklab, var(--destructive) 40%, transparent); }
+.car-list li.locked { opacity: .5; }
+.car-list li.locked label { cursor: not-allowed; }
+.delete-bar { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-color: color-mix(in oklab, var(--destructive) 40%, transparent); }
+.delete-bar-actions { display: flex; gap: 8px; }
+.delete-bar-actions [data-slot="button"] { margin-left: 0; }
 @media (max-width: 720px) {
   .summary [data-slot="button"], .summary .slots-input { grid-column: span 2; }
   .slots-input { flex-direction: row; align-items: center; justify-content: space-between; }
   .car-list label { padding: 8px; gap: 8px; }
+  .delete-bar-actions { flex: 1 1 100%; }
+  .delete-bar-actions [data-slot="button"] { flex: 1; }
 }
 }

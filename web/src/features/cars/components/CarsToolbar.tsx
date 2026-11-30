@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { CarFilters, StatusFilter } from "../hooks/useCarFilters";
+import { FLAG_LABELS, type CarFilters, type FlagFilter, type StatusFilter } from "../hooks/useCarFilters";
 
 const STATUS_LABELS: Record<StatusFilter, string> = { all: "All", on: "Enabled", off: "Disabled" };
 
@@ -7,9 +7,12 @@ interface Props {
   filters: CarFilters;
   onSelectShown: (on: boolean) => void;
   onRevert: (() => void) | null;
+  deleteMode: boolean;
+  onDeleteMode: (() => void) | null;
 }
 
-export function CarsToolbar({ filters: f, onSelectShown, onRevert }: Props) {
+export function CarsToolbar({ filters: f, onSelectShown, onRevert, deleteMode, onDeleteMode }: Props) {
+  const flags = (Object.keys(FLAG_LABELS) as Exclude<FlagFilter, "">[]).filter((k) => f.flagCounts[k] > 0 || f.flag === k);
   const noneShown = f.visible.length === 0;
   return (
     <div className="toolbar">
@@ -41,13 +44,33 @@ export function CarsToolbar({ filters: f, onSelectShown, onRevert }: Props) {
           ))}
         </select>
       )}
+      {flags.length > 0 && (
+        <select value={f.flag} onChange={(e) => f.setFlag(e.target.value as FlagFilter)}>
+          <option value="">All flags</option>
+          {flags.map((k) => (
+            <option key={k} value={k}>
+              {FLAG_LABELS[k]} ({f.flagCounts[k]})
+            </option>
+          ))}
+        </select>
+      )}
       <Button variant="outline" onClick={() => onSelectShown(true)} disabled={noneShown}>
         Select shown
       </Button>
       <Button variant="outline" onClick={() => onSelectShown(false)} disabled={noneShown}>
         Unselect shown
       </Button>
-      {onRevert && (
+      {!deleteMode && (
+        <Button
+          variant="outline"
+          onClick={onDeleteMode ?? undefined}
+          disabled={!onDeleteMode}
+          title={onDeleteMode ? "Pick several disabled cars to delete" : "Apply or undo your changes first"}
+        >
+          Delete several…
+        </Button>
+      )}
+      {!deleteMode && onRevert && (
         <Button variant="outline" onClick={onRevert}>
           Revert changes
         </Button>

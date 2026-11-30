@@ -7,6 +7,7 @@ import { carsApi, type ApplyPlan, type CarInfo, type CarsState } from "./api";
 import { CarRow } from "./components/CarRow";
 import { CarsSummary } from "./components/CarsSummary";
 import { CarsToolbar } from "./components/CarsToolbar";
+import { DeleteBar } from "./components/DeleteBar";
 import { useCarFilters } from "./hooks/useCarFilters";
 import "./cars.css";
 import { ContentActions } from "@/features/sharing/ContentActions";
@@ -26,6 +27,8 @@ export function CarsPage() {
   const [error, setError] = useState<string | null>(null);
   const filters = useCarFilters(state?.cars ?? [], selected);
   const sharing = useSharing();
+  const [deleteMode, setDeleteMode] = useState(false);
+  const [toDelete, setToDelete] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     try {
@@ -70,7 +73,33 @@ export function CarsPage() {
     });
   }
 
+  function toggleDelete(id: string) {
+    setToDelete((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function exitDeleteMode() {
+    setDeleteMode(false);
+    setToDelete(new Set());
+  }
+
   function selectShown(on: boolean) {
+    if (deleteMode) {
+      setToDelete((prev) => {
+        const next = new Set(prev);
+        for (const c of filters.visible) {
+          if (c.enabled) continue;
+          if (on) next.add(c.id);
+          else next.delete(c.id);
+        }
+        return next;
+      });
+      return;
+    }
     updateSelected((next) => {
       for (const c of filters.visible) {
         if (c.empty) continue;
@@ -127,11 +156,62 @@ export function CarsPage() {
     }
   }
 
+  async function removeCopy(car: CarInfo) {
+    const ok = await confirm({
+      title: "Delete the disabled copy?",
+      description: `${car.name} (${car.id}) also exists in cars_off. The enabled car stays, only the hidden copy is deleted.\n\nThis cannot be undone.`,
+      confirmText: "Delete copy",
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await carsApi.deleteDisabledCopy(car.id);
+      toast.success(`Deleted the copy of ${car.id}, freed ${formatBytes(res.freedBytes)}.`);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeMany() {
+    if (!state) return;
+    const cars = state.cars.filter((c) => toDelete.has(c.id));
+    const bytes = cars.reduce((a, c) => a + c.sizeBytes, 0);
+    const list = cars.map((c) => (c.empty ? c.id : `${c.name} (${c.id})`));
+    const ok = await confirm({
+      title: `Delete ${cars.length} car${cars.length === 1 ? "" : "s"} from disk?`,
+      description: `${list.slice(0, 12).join("\n")}${list.length > 12 ? `\n…and ${list.length - 12} more` : ""}\n\nFrees ${formatBytes(bytes)}. This cannot be undone.`,
+      confirmText: "Delete",
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await carsApi.deleteCars(cars.map((c) => c.id));
+      const freed = res.deleted.reduce((a, d) => a + d.freedBytes, 0);
+      if (res.deleted.length) toast.success(`Deleted ${res.deleted.length} cars, freed ${formatBytes(freed)}.`);
+      if (res.failed.length) setError(`Not deleted: ${res.failed.map((f) => `${f.id} (${f.error})`).join(", ")}`);
+      exitDeleteMode();
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!state) return <p className="muted">{error ?? "Loading…"}</p>;
 
   const slotsByCar = new Map(plan?.slots.map((s) => [s.car, s.slots]));
   const mismatch = state.cars.filter((c) => c.enabled !== c.inConfig && !c.empty);
   const deleteDisabledReason = dirty ? "Apply or undo your changes first" : busy ? "Busy" : null;
+  const nameOf = (id: string) => state.cars.find((c) => c.id === id)?.name ?? id;
+  const deleteBytes = state.cars.filter((c) => toDelete.has(c.id)).reduce((a, c) => a + c.sizeBytes, 0);
 
   return (
     <div className="cars">
@@ -155,7 +235,16 @@ export function CarsPage() {
         </div>
       )}
 
-      <CarsToolbar filters={filters} onSelectShown={selectShown} onRevert={dirty ? () => setSelected(enabledIds(state.cars)) : null} />
+      <CarsToolbar
+        filters={filters}
+        onSelectShown={selectShown}
+        onRevert={dirty ? () => setSelected(enabledIds(state.cars)) : null}
+        deleteMode={deleteMode}
+        onDeleteMode={deleteDisabledReason === null ? () => setDeleteMode(true) : null}
+      />
+      {deleteMode && (
+        <DeleteBar count={toDelete.size} bytes={deleteBytes} busy={busy} onDelete={() => void removeMany()} onCancel={exitDeleteMode} />
+      )}
 
       <ul className="car-list">
         {filters.visible.map((car) => (
@@ -163,11 +252,16 @@ export function CarsPage() {
             key={car.id}
             actions={<ContentActions kind="cars" id={car.id} name={car.name} sharing={sharing} />}
             car={car}
-            selected={selected.has(car.id)}
+            selected={deleteMode ? toDelete.has(car.id) : selected.has(car.id)}
+            deleteMode={deleteMode}
+            nameOf={nameOf}
             slots={slotsByCar.get(car.id)}
             deleteDisabledReason={deleteDisabledReason}
-            onToggle={() => updateSelected((next) => (next.has(car.id) ? next.delete(car.id) : next.add(car.id)))}
+            onToggle={() =>
+              deleteMode ? toggleDelete(car.id) : updateSelected((next) => (next.has(car.id) ? next.delete(car.id) : next.add(car.id)))
+            }
             onDelete={() => void removeCar(car)}
+            onDeleteCopy={() => void removeCopy(car)}
           />
         ))}
         {filters.visible.length === 0 && <li className="muted">No cars</li>}

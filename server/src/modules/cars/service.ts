@@ -8,6 +8,8 @@ import { dirSize } from "../mods/archive.js";
 import { findCarImage, type ImageKind } from "../../core/preview.js";
 import { carMeta, readUiJson, type CarSpecs } from "../../core/uiMeta.js";
 import { getCurrentTrack, type CurrentTrack } from "../tracks/service.js";
+import { carCsp, skinCount, type CarCsp } from "./csp.js";
+import { findDuplicates } from "./duplicates.js";
 
 export interface CarInfo {
   id: string;
@@ -22,6 +24,10 @@ export interface CarInfo {
   tags: string[];
   specs: CarSpecs | null;
   missingDataAcd: boolean;
+  skins: number;
+  csp: CarCsp | null;
+  duplicates: string[];
+  inBothFolders: boolean;
 }
 
 export interface CarsState {
@@ -46,15 +52,18 @@ export async function getCarsState(): Promise<CarsState> {
   ] as const) {
     for (const d of list) {
       const prev = byId.get(d.name);
+      const inBothFolders = !!prev && !prev.empty && !d.empty;
       if (prev && !prev.empty && d.empty) continue;
       const full = path.join(dir, d.name);
-      const [ui, sizeBytes, image, missingDataAcd] = d.empty
-        ? [null, 0, null, false]
+      const ui = d.empty ? null : await readUiJson(path.join(full, "ui", "ui_car.json"));
+      const [sizeBytes, image, missingDataAcd, skins, csp] = d.empty
+        ? [0, null, false, 0, null]
         : await Promise.all([
-            readUiJson(path.join(full, "ui", "ui_car.json")),
             dirSize(full),
             findCarImage(full),
             hasUnprotectedData(full),
+            skinCount(full),
+            carCsp(full, typeof ui?.description === "string" ? ui.description : null),
           ]);
       const meta = carMeta(ui);
       byId.set(d.name, {
@@ -70,10 +79,14 @@ export async function getCarsState(): Promise<CarsState> {
         tags: meta.tags,
         specs: ui ? meta.specs : null,
         missingDataAcd,
+        skins,
+        csp,
+        duplicates: [],
+        inBothFolders,
       });
     }
   }
-  const cars = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const cars = findDuplicates([...byId.values()]).sort((a, b) => a.name.localeCompare(b.name));
   return { cars, track: await getCurrentTrack(ini), maxSlotsPerCar: config.maxSlotsPerCar };
 }
 
@@ -170,7 +183,7 @@ export async function syncEnabledCars(wanted: string[]): Promise<{ enable: strin
 export async function applyCars(wanted: string[], maxSlots = config.maxSlotsPerCar) {
   const plan = await planCars(wanted, maxSlots);
   await assertMovable(plan.enable, plan.disable);
-  const backup = await backupCfg();
+  const backup = await backupCfg("Cars");
   await moveCars(plan.enable, plan.disable);
   await writeEntries(new Map(plan.slots.map((s) => [s.car, s.slots])));
   return { ...plan, backup, restartNeeded: true };
@@ -183,6 +196,30 @@ export async function carDir(id: string): Promise<string> {
     if ((await exists(full)) && !(await isEmptyDir(full))) return full;
   }
   throw new HttpError(404, `No such car: ${id}`);
+}
+
+export async function deleteDisabledCopy(id: string): Promise<{ id: string; freedBytes: number }> {
+  assertSafeName(id);
+  const enabled = path.join(config.carsDir, id);
+  const disabled = path.join(config.carsOffDir, id);
+  if (!(await exists(enabled)) || (await isEmptyDir(enabled))) throw new HttpError(409, `${id} is not enabled, delete the car instead`);
+  if (!(await exists(disabled))) throw new HttpError(404, `No disabled copy of ${id}`);
+  const freedBytes = await dirSize(disabled);
+  await fs.rm(disabled, { recursive: true, force: true });
+  return { id, freedBytes };
+}
+
+export async function deleteCars(ids: string[]): Promise<{ deleted: { id: string; freedBytes: number }[]; failed: { id: string; error: string }[] }> {
+  const deleted: { id: string; freedBytes: number }[] = [];
+  const failed: { id: string; error: string }[] = [];
+  for (const id of [...new Set(ids)]) {
+    try {
+      deleted.push(await deleteCar(id));
+    } catch (e) {
+      failed.push({ id, error: (e as Error).message });
+    }
+  }
+  return { deleted, failed };
 }
 
 export async function deleteCar(id: string): Promise<{ id: string; freedBytes: number }> {

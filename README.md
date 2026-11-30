@@ -82,6 +82,14 @@ Every car and track has a **Download** button in the admin panel (a zip built on
 missing content when players join. Requires `PUBLIC_URL` (for example `https://acpanel.example.com`) and a server
 restart to apply. Shared files are public, so only share mods whose license allows redistribution.
 
+### Backups
+
+Before every change it saves (cars, track, sessions, rules, presets, plugins, extra config) the panel copies the affected
+cfg files to `BACKUPS_DIR` (default `<AC_ROOT>/panel-backups/`). A mod that replaces an installed car or track moves the
+old version there as well. The **Backups** tab lists them with a diff against the current files, restores selected files
+or mods (the current versions are backed up first, so a restore can be undone) and deletes old backups. Restart the
+server after a restore.
+
 ### RCON (Players tab)
 
 Kick, ban, chat announcements, restarts with a countdown and live session controls use AssettoServer's RCON.
@@ -145,3 +153,6 @@ Adding a feature: create `server/src/modules/<name>/` with `service.ts` and `rou
 - **Cars** – enabling/disabling (moving between `content/cars` <-> `content/cars_off`),
   generating `entry_list.ini`, and `CARS=` / `MAX_CLIENTS=` in `server_cfg.ini` based on the track's pitbox count.
   Before every write, the cfg files are backed up to `<AC_ROOT>/panel-backups/`.
+  Each car shows its skin count and flags: **CSP** (extended physics in `data.acd`/`car.ini`, or a minimum CSP version
+  in the mod description), **CSP extras**, **duplicate** (same name in another folder), **also in cars_off** and
+  **no data.acd**, with a filter for each. **Delete several…** deletes many disabled cars at once.

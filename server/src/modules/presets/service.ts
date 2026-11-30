@@ -148,7 +148,7 @@ export async function applyPreset(name: string): Promise<{ backup: string; enabl
   if (info.cars.length === 0) throw new HttpError(409, `Preset ${name} has no cars in entry_list.ini`);
 
   const replaced = (await currentFiles()).filter((f) => files.includes(f));
-  const backup = await backupFiles(replaced.map((f) => path.join(config.cfgDir, f)));
+  const backup = await backupFiles(replaced.map((f) => path.join(config.cfgDir, f)), `Preset ${name}`);
   const moved = await syncEnabledCars(info.cars);
   for (const f of files) {
     await writeAtomic(path.join(config.cfgDir, f), await fs.readFile(path.join(dir, f), "utf8"));

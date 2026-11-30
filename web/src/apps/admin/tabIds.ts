@@ -1,4 +1,4 @@
-export const TAB_IDS = ["players", "results", "cars", "tracks", "sessions", "rules", "presets", "plugins", "settings", "mods", "logs"] as const;
+export const TAB_IDS = ["players", "results", "cars", "tracks", "sessions", "rules", "presets", "plugins", "settings", "mods", "logs", "backups"] as const;
 
 export type TabId = (typeof TAB_IDS)[number];
 

@@ -3,6 +3,7 @@ import path from "node:path";
 import { config } from "../../config.js";
 import { HttpError, exists, isEmptyDir, moveDir } from "../../core/fsutil.js";
 import { findCarImage } from "../../core/preview.js";
+import { backupStamp, writeBackupManifest } from "../../core/serverCfg.js";
 import { dirSize } from "./archive.js";
 import { existingState } from "./detect.js";
 import { extractDir, loadMeta, saveMeta, uploadDir } from "./store.js";
@@ -66,7 +67,7 @@ export async function installUpload(id: string, requests: InstallRequest[], slim
   meta.status = "installing";
   await saveMeta(meta);
 
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const stamp = backupStamp();
   const installed: InstallResult[] = [];
   try {
     for (const { item } of plan) {
@@ -79,6 +80,7 @@ export async function installUpload(id: string, requests: InstallRequest[], slim
       if (state) {
         const backupParent = path.join(config.backupsDir, stamp, "content", path.basename(parent));
         await fs.mkdir(backupParent, { recursive: true });
+        await writeBackupManifest(path.join(config.backupsDir, stamp), "Mod install");
         replacedBackup = path.join(backupParent, item.id);
         await moveDir(target, replacedBackup);
       }

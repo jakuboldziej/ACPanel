@@ -59,16 +59,26 @@ export async function writeServerCfg(content: string): Promise<void> {
   await writeAtomic(config.serverCfg, content);
 }
 
-export async function backupFiles(files: string[]): Promise<string> {
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const dir = path.join(config.backupsDir, stamp);
+export const BACKUP_MANIFEST = "backup.json";
+
+export function backupStamp(): string {
+  return new Date().toISOString().replace(/[:.]/g, "-");
+}
+
+export async function writeBackupManifest(dir: string, reason: string): Promise<void> {
+  await fs.writeFile(path.join(dir, BACKUP_MANIFEST), JSON.stringify({ reason }));
+}
+
+export async function backupFiles(files: string[], reason: string): Promise<string> {
+  const dir = path.join(config.backupsDir, backupStamp());
   await fs.mkdir(dir, { recursive: true });
   for (const f of files) {
     await fs.copyFile(f, path.join(dir, path.basename(f))).catch(() => {});
   }
+  await writeBackupManifest(dir, reason);
   return dir;
 }
 
-export async function backupCfg(): Promise<string> {
-  return backupFiles([config.serverCfg, config.entryList]);
+export async function backupCfg(reason: string): Promise<string> {
+  return backupFiles([config.serverCfg, config.entryList], reason);
 }

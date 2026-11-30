@@ -213,7 +213,7 @@ export async function planTrack(track: string, layout: string, maxSlots = config
 
 export async function applyTrack(track: string, layout: string, maxSlots = config.maxSlotsPerCar) {
   const plan = await planTrack(track, layout, maxSlots);
-  const backup = await backupCfg();
+  const backup = await backupCfg("Track");
 
   const current = getServerKey(await readServerCfg(), "TRACK") ?? "";
   const slash = current.lastIndexOf("/");

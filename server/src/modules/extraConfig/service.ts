@@ -94,7 +94,7 @@ export async function updateExtraValues(values: Record<string, FieldValue>) {
     doc.set(key, coerce(field, value));
   }
   validateAgainst(schema, doc);
-  const backup = await backupFiles([config.extraCfg]);
+  const backup = await backupFiles([config.extraCfg], "Extra config");
   await writeYaml(config.extraCfg, doc);
   return { backup };
 }
@@ -103,7 +103,7 @@ export async function saveExtraRaw(yamlText: string) {
   await requireExtraCfg();
   const doc = parseYaml(yamlText);
   validateAgainst(await readSchema(config.extraCfgSchema), doc);
-  const backup = await backupFiles([config.extraCfg]);
+  const backup = await backupFiles([config.extraCfg], "Extra config");
   await writeAtomic(config.extraCfg, yamlText.endsWith("\n") ? yamlText : `${yamlText}\n`);
   return { backup };
 }

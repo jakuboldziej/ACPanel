@@ -47,7 +47,7 @@ export async function enableRcon(port = config.rconDefaultPort): Promise<{ backu
   if (!(await exists(config.extraCfg))) throw new HttpError(409, "cfg/extra_cfg.yml does not exist");
   const { doc } = await readYaml(config.extraCfg);
   doc.set("RconPort", port);
-  const backup = await backupFiles([config.extraCfg]);
+  const backup = await backupFiles([config.extraCfg], "RCON");
   await writeYaml(config.extraCfg, doc);
   return { backup, port };
 }

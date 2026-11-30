@@ -17,6 +17,7 @@ const definitions: Record<TabId, TabDefinition> = {
   plugins: { label: "Plugins", load: () => import("@/features/plugins/PluginsPage").then((m) => ({ default: m.PluginsPage })) },
   settings: { label: "Settings", load: () => import("@/features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })) },
   mods: { label: "Mods", load: () => import("@/features/mods/ModsPage").then((m) => ({ default: m.ModsPage })) },
+  backups: { label: "Backups", load: () => import("@/features/backups/BackupsPage").then((m) => ({ default: m.BackupsPage })) },
   logs: { label: "Logs", load: () => import("@/features/logs/LogsPage").then((m) => ({ default: m.LogsPage })) },
 };
 

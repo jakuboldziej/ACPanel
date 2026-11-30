@@ -13,6 +13,15 @@ export interface CarInfo {
   tags: string[];
   specs: { bhp: string | null; weight: string | null; topspeed: string | null; pwratio: string | null } | null;
   missingDataAcd: boolean;
+  skins: number;
+  csp: { required: boolean; physics: string | null; minVersion: string | null; extras: boolean } | null;
+  duplicates: string[];
+  inBothFolders: boolean;
+}
+
+export interface BulkDeleteResult {
+  deleted: { id: string; freedBytes: number }[];
+  failed: { id: string; error: string }[];
 }
 
 export interface CarsState {
@@ -33,6 +42,9 @@ export const carsApi = {
   getCars: () => call<CarsState>("/admin/api/cars"),
   deleteCar: (id: string) =>
     call<{ id: string; freedBytes: number }>(`/admin/api/cars/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  deleteDisabledCopy: (id: string) =>
+    call<{ id: string; freedBytes: number }>(`/admin/api/cars/${encodeURIComponent(id)}/disabled-copy`, { method: "DELETE" }),
+  deleteCars: (ids: string[]) => call<BulkDeleteResult>("/admin/api/cars/delete", { method: "POST", body: JSON.stringify({ ids }) }),
   preview: (enabled: string[], maxSlotsPerCar: number) =>
     call<ApplyPlan>("/admin/api/cars/preview", { method: "POST", body: JSON.stringify({ enabled, maxSlotsPerCar }) }),
   apply: (enabled: string[], maxSlotsPerCar: number) =>

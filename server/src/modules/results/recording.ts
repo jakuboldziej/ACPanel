@@ -44,7 +44,7 @@ export async function enableRecording(force: boolean): Promise<{ backup: string 
   const current = Number(getServerKey(ini, "UDP_PLUGIN_LOCAL_PORT") ?? 0);
   const localPort = current > 0 && current !== config.udpPluginPort ? current : config.udpPluginServerPort;
   if (localPort === config.udpPluginPort) throw new HttpError(409, "UDP_PLUGIN_SERVER_PORT must differ from UDP_PLUGIN_PORT");
-  const backup = await backupFiles([config.serverCfg, config.extraCfg]);
+  const backup = await backupFiles([config.serverCfg, config.extraCfg], "Lap recording");
   await writeServerCfg(setServerKeys(ini, { UDP_PLUGIN_LOCAL_PORT: String(localPort), UDP_PLUGIN_ADDRESS: expectedAddress() }));
   const { doc } = await readYaml(config.extraCfg);
   doc.set("EnableLegacyPluginInterface", true);

@@ -236,7 +236,7 @@ export async function getSessions(): Promise<SessionsConfig> {
 export async function saveSessions(s: SessionsConfig): Promise<{ backup: string; sessions: SessionsConfig }> {
   const text = await readServerCfg();
   const next = writeSessions(text, s);
-  const backup = await backupFiles([config.serverCfg]);
+  const backup = await backupFiles([config.serverCfg], "Sessions");
   await writeServerCfg(next);
   return { backup, sessions: readSessions(next) };
 }

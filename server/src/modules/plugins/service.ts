@@ -119,7 +119,7 @@ export async function setEnabledPlugins(names: string[]): Promise<{ backup: stri
   const { doc } = await readYaml(config.extraCfg);
   doc.set("EnablePlugins", unique.length ? unique : null);
   validateAgainst(await readSchema(config.extraCfgSchema), doc);
-  const backup = await backupFiles([config.extraCfg]);
+  const backup = await backupFiles([config.extraCfg], "Plugins");
   await writeYaml(config.extraCfg, doc);
   return { backup, enabled: unique };
 }
@@ -154,7 +154,7 @@ export async function savePluginConfig(name: string, yamlText: string) {
   const { paths } = await resolvePlugin(name);
   const doc = parseYaml(yamlText);
   validateAgainst(await readSchema(paths.schema), doc);
-  const backup = (await exists(paths.config)) ? await backupFiles([paths.config]) : null;
+  const backup = (await exists(paths.config)) ? await backupFiles([paths.config], `Plugin ${name} config`) : null;
   await writeAtomic(paths.config, yamlText.endsWith("\n") ? yamlText : `${yamlText}\n`);
   return { backup, normalized: stringifyYaml(doc) !== yamlText };
 }

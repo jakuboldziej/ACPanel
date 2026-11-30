@@ -44,7 +44,7 @@ export async function saveRules(rules: Rules): Promise<{ backup: string; rules: 
     throw new HttpError(400, "Max contacts per km must be between 0 and 100");
   }
   const ini = await readServerCfg();
-  const backup = await backupFiles([config.serverCfg]);
+  const backup = await backupFiles([config.serverCfg], "Rules");
   await writeServerCfg(
     setServerKeys(ini, {
       ALLOWED_TYRES_OUT: String(rules.cutPenalties ? rules.allowedTyresOut : -1),

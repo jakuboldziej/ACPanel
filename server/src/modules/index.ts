@@ -1,4 +1,5 @@
 import type { Router } from "express";
+import { backupsRouter } from "./backups/routes.js";
 import { carsRouter } from "./cars/routes.js";
 import { extraConfigRouter } from "./extraConfig/routes.js";
 import { modsRouter } from "./mods/routes.js";
@@ -30,4 +31,5 @@ export const adminModules: AdminModule[] = [
   { path: "/mods", router: modsRouter },
   { path: "/server", router: serverRouter },
   { path: "/sharing", router: sharingRouter },
+  { path: "/backups", router: backupsRouter },
 ];
