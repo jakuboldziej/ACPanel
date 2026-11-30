@@ -36,6 +36,8 @@ export function Leaderboard({ current }: { current: { track: string; layout: str
   }, [filter]);
 
   const combo = combos?.find((c) => c.track === filter?.track && c.layout === filter?.layout);
+  const nameOf = (track: string, layout: string) => trackNames[`${track}\u0000${layout}`] ?? comboLabel(track, layout);
+  const currentMissing = !!current && !!combos?.length && !combos.some((c) => c.track === current.track && c.layout === current.layout);
 
   return (
     <section className="card pub-section">
@@ -46,7 +48,9 @@ export function Leaderboard({ current }: { current: { track: string; layout: str
       {combos && combos.length === 0 && <p className="muted">No laps recorded yet. Be the first!</p>}
       {filter && combos && (
         <>
+          {currentMissing && <p className="muted pub-note">No laps on the current track yet. Showing records from other tracks.</p>}
           <div className="pub-filters">
+            {combos.length === 1 && <span className="pub-track-label">{nameOf(filter.track, filter.layout)}</span>}
             {combos.length > 1 && (
               <select
                 aria-label="Track"
@@ -58,7 +62,7 @@ export function Leaderboard({ current }: { current: { track: string; layout: str
               >
                 {combos.map((c) => (
                   <option key={`${c.track}\u0000${c.layout}`} value={`${c.track}\u0000${c.layout}`}>
-                    {trackNames[`${c.track}\u0000${c.layout}`] ?? comboLabel(c.track, c.layout)}
+                    {nameOf(c.track, c.layout)}
                   </option>
                 ))}
               </select>

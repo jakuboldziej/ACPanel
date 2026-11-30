@@ -121,11 +121,16 @@ function assistsOf(raw: unknown): PublicStatus["assists"] {
   return out;
 }
 
+export function timeFromSunAngle(angle: number): string {
+  const minutes = Math.round(((13 + angle / 16) * 60 + 1440) % 1440);
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
 function conditionsOf(d: Record<string, unknown>): PublicStatus["conditions"] {
-  const hour = num(d.timeofday);
+  const sunAngle = num(d.timeofday);
   const wind = num(d.windSpeed);
   return {
-    timeOfDay: hour === null ? null : `${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.round((hour % 1) * 60)).padStart(2, "0")}`,
+    timeOfDay: sunAngle === null ? null : timeFromSunAngle(sunAngle),
     windKmh: wind === null ? null : Math.round(wind),
     grip: num(d.grip),
   };
