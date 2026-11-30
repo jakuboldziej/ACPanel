@@ -50,6 +50,7 @@ export const config = {
   rconDefaultPort: int("RCON_PORT", 27015),
   lapsDir: dirFromEnv("LAPS_DIR", path.join(acRoot, "panel-data", "laps")),
   hiddenDrivers: path.join(acRoot, "panel-data", "hidden-drivers.json"),
+  gridSettings: path.join(acRoot, "panel-data", "grid.json"),
   udpPluginPort: process.env.UDP_PLUGIN_PORT === "0" ? 0 : int("UDP_PLUGIN_PORT", 12000),
   udpPluginServerPort: int("UDP_PLUGIN_SERVER_PORT", 12001),
   extraCfg: path.join(acRoot, "cfg", "extra_cfg.yml"),

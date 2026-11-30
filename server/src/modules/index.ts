@@ -2,6 +2,7 @@ import type { Router } from "express";
 import { backupsRouter } from "./backups/routes.js";
 import { carsRouter } from "./cars/routes.js";
 import { extraConfigRouter } from "./extraConfig/routes.js";
+import { gridRouter } from "./grid/routes.js";
 import { modsRouter } from "./mods/routes.js";
 import { playersRouter } from "./players/routes.js";
 import { pluginsRouter } from "./plugins/routes.js";
@@ -24,6 +25,7 @@ export const adminModules: AdminModule[] = [
   { path: "/tracks", router: tracksRouter },
   { path: "/sessions", router: sessionsRouter },
   { path: "/results", router: resultsRouter },
+  { path: "/grid", router: gridRouter },
   { path: "/rules", router: rulesRouter },
   { path: "/presets", router: presetsRouter },
   { path: "/plugins", router: pluginsRouter },

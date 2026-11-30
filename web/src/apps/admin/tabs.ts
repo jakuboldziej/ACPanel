@@ -10,6 +10,7 @@ const definitions: Record<TabId, TabDefinition> = {
   players: { label: "Players", load: () => import("@/features/players/PlayersPage").then((m) => ({ default: m.PlayersPage })) },
   results: { label: "Results", load: () => import("@/features/results/ResultsPage").then((m) => ({ default: m.ResultsPage })) },
   cars: { label: "Cars", load: () => import("@/features/cars/CarsPage").then((m) => ({ default: m.CarsPage })) },
+  grid: { label: "Grid", load: () => import("@/features/grid/GridPage").then((m) => ({ default: m.GridPage })) },
   tracks: { label: "Tracks", load: () => import("@/features/tracks/TracksPage").then((m) => ({ default: m.TracksPage })) },
   sessions: { label: "Sessions", load: () => import("@/features/sessions/SessionsPage").then((m) => ({ default: m.SessionsPage })) },
   rules: { label: "Rules", load: () => import("@/features/rules/RulesPage").then((m) => ({ default: m.RulesPage })) },

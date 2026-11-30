@@ -82,6 +82,13 @@ Every car and track has a **Download** button in the admin panel (a zip built on
 missing content when players join. Requires `PUBLIC_URL` (for example `https://acpanel.example.com`) and a server
 restart to apply. Shared files are public, so only share mods whose license allows redistribution.
 
+### Grid (reservations and BoP)
+
+The **Grid** tab reserves entry list slots for Steam IDs (driver name, team, car and an optional fixed skin) and sets
+ballast and restrictor per car model. Settings are stored in `<AC_ROOT>/panel-data/grid.json` and applied every time the
+panel writes `entry_list.ini` (also when cars or the track change). Reserved slots come first for each model. Without
+`grid.json`, the panel takes existing GUIDs, ballast and restrictor from the current entry list.
+
 ### Backups
 
 Before every change it saves (cars, track, sessions, rules, presets, plugins, extra config) the panel copies the affected

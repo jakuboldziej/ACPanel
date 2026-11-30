@@ -1,0 +1,40 @@
+@layer components {
+.grid-page { display: flex; flex-direction: column; gap: 12px; }
+.grid-page .msg { margin-top: 0; }
+.grid-card { display: flex; flex-direction: column; gap: 12px; }
+.grid-card .hint { margin: 0; font-size: 13px; }
+.grid-save { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; }
+.grid-save .muted { font-size: 14px; }
+.grid-save-actions { display: flex; gap: 8px; }
+.grid-save-actions [data-slot="button"] { margin-left: 0; }
+.grid-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.grid-table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: 0.03em; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.grid-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.grid-table tr:last-child td { border-bottom: 0; }
+.grid-table .num { text-align: right; width: 1%; white-space: nowrap; }
+.grid-table .num input { width: 88px; margin-left: auto; text-align: right; }
+.grid-table .name { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.grid-table .sub { display: block; font-size: 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.grid-table tr.has-bop td:first-child { box-shadow: inset 3px 0 0 #d4a106; }
+.reservations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.reservation { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-md, 8px); }
+.reservation .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reservation .who .muted { font-size: 11px; padding-left: 2px; }
+.reservation select, .add-reservation select { height: 36px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; min-width: 0; width: 100%; }
+.reservation [data-slot="button"] { margin-left: 0; }
+.add-reservation { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.add-reservation [data-slot="input"] { flex: 2 1 240px; width: auto; }
+.add-reservation select { flex: 1 1 180px; width: auto; }
+.add-reservation [data-slot="button"] { margin-left: 0; }
+.add-reservation .hint { flex: 1 1 100%; }
+@media (max-width: 720px) {
+  .reservation { grid-template-columns: minmax(0, 1fr) auto; }
+  .reservation .who { grid-column: 1; }
+  .reservation [data-slot="button"] { grid-column: 2; grid-row: 1; }
+  .reservation > :not(.who):not([data-slot="button"]) { grid-column: 1 / -1; }
+  .grid-table .num input { width: 68px; }
+  .grid-table td, .grid-table th { padding: 6px 4px; }
+  .grid-save-actions { flex: 1 1 100%; }
+  .grid-save-actions [data-slot="button"] { flex: 1; }
+}
+}
